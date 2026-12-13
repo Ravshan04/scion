@@ -225,23 +225,23 @@ func TestCollectFiles_WithExcludePatterns(t *testing.T) {
 func TestManifestBuilder_RecursiveExcludePatternGlobs(t *testing.T) {
 	cases := []struct {
 		name     string
-		pattern  string
+		patterns []string
 		kept     []string
 		excluded []string
 	}{
 		{
-			name:    "directory suffix respects component boundaries",
-			pattern: "**/cache",
-			kept:    []string{"mycache/keep.txt", "nested/mycache/keep.txt"},
+			name:     "directory suffix respects component boundaries",
+			patterns: []string{"**/cache"},
+			kept:     []string{"mycache/keep.txt", "nested/mycache/keep.txt"},
 			excluded: []string{
 				"cache/drop.txt",
 				"nested/cache/drop.txt",
 			},
 		},
 		{
-			name:    "wildcard suffix matches root and nested files",
-			pattern: "**/*.log",
-			kept:    []string{"debug.log.txt", "nested/debug.log.txt"},
+			name:     "wildcard suffix matches root and nested files",
+			patterns: []string{"**/*.log"},
+			kept:     []string{"debug.log.txt", "nested/debug.log.txt"},
 			excluded: []string{
 				"debug.log",
 				"nested/debug.log",
@@ -249,14 +249,42 @@ func TestManifestBuilder_RecursiveExcludePatternGlobs(t *testing.T) {
 			},
 		},
 		{
-			name:    "compound suffix glob stays within path components",
-			pattern: "**/logs/*.json",
+			name:     "compound suffix glob stays within path components",
+			patterns: []string{"**/logs/*.json"},
 			kept: []string{
 				"mylogs/data.json",
 				"nested/logs/deep/data.json",
 				"logs/data.json.txt",
 			},
 			excluded: []string{"logs/data.json", "a/b/logs/data.json"},
+		},
+		{
+			name:     "character class and question mark suffix globs",
+			patterns: []string{"**/file[0-9].log", "**/note?.txt"},
+			kept: []string{
+				"filea.log",
+				"nested/file10.log",
+				"note10.txt",
+			},
+			excluded: []string{
+				"file1.log",
+				"nested/file9.log",
+				"note1.txt",
+				"nested/notea.txt",
+			},
+		},
+		{
+			name:     "malformed suffix pattern is ignored while valid patterns still apply",
+			patterns: []string{"**/[invalid", "**/*.tmp"},
+			kept: []string{
+				"keep.txt",
+				"[invalid",
+				"nested/keep.txt",
+			},
+			excluded: []string{
+				"scratch.tmp",
+				"nested/scratch.tmp",
+			},
 		},
 	}
 
@@ -273,12 +301,12 @@ func TestManifestBuilder_RecursiveExcludePatternGlobs(t *testing.T) {
 				}
 			}
 
-			builder := NewManifestBuilder(dir).WithExcludePatterns([]string{tc.pattern})
+			builder := NewManifestBuilder(dir).WithExcludePatterns(tc.patterns)
 			manifest, err := builder.Build()
 			if err != nil {
 				t.Fatal(err)
 			}
-			collected, err := CollectFiles(dir, []string{tc.pattern})
+			collected, err := CollectFiles(dir, tc.patterns)
 			if err != nil {
 				t.Fatal(err)
 			}

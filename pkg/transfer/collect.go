@@ -240,8 +240,7 @@ func (b *ManifestBuilder) shouldExclude(relPath string, isDir bool) bool {
 			}
 			// Match the suffix glob at each path-component boundary, including
 			// the root. Paths are slash-normalized, so use path.Match on every OS.
-			suffix := strings.TrimPrefix(pattern, "**/")
-			if suffix != pattern {
+			if suffix, ok := strings.CutPrefix(pattern, "**/"); ok {
 				hasMeta := strings.ContainsAny(suffix, "*?[\\")
 				for candidate := relPath; candidate != ""; {
 					if hasMeta {
